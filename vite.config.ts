@@ -115,6 +115,9 @@ const comfyProxy = {
   },
 }
 
+// 兼容 Chrome 105 的颜色处理已在 src/index.css 中通过 rgb() 变量和 rgba() 覆盖完成
+// 无需 PostCSS 插件：color-mix 无法解析 CSS 变量，已用明确 rgba() 值覆盖
+
 export default defineConfig({
   publicDir: false,
   plugins: [
