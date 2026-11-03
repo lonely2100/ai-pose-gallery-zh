@@ -291,13 +291,13 @@ function CostumesPage() {
 
       {/* 服装详情弹窗 */}
       <Dialog open={viewerIndex !== null} onOpenChange={(o) => !o && setViewerIndex(null)}>
-        <DialogContent className="max-h-[90dvh] w-[95vw] max-w-4xl overflow-y-auto p-0 sm:max-w-4xl">
+        <DialogContent className="max-h-[90vh] w-[95vw] max-w-4xl overflow-y-auto p-0 sm:max-w-4xl">
           {currentItem && viewerIndex !== null && (() => {
             const picked = recipe.costume?.id === currentItem.id
             return (
               <div className="grid md:grid-cols-[1fr_320px]">
-                <div className="relative flex max-h-[78dvh] min-h-[min(380px,65dvh)] items-center justify-center bg-muted/60 p-4">
-                  <ZoomViewport imageUrl={referenceImageUrl(currentItem.预览图 || currentItem.原图)} alt={currentItem.服装名称} className="min-h-0 h-[58dvh]" />
+                <div className="relative flex max-h-[78vh] min-h-[min(380px,65vh)] items-center justify-center bg-muted/60 p-4">
+                  <ZoomViewport imageUrl={referenceImageUrl(currentItem.预览图 || currentItem.原图)} alt={currentItem.服装名称} className="min-h-0 h-[58vh]" />
                   <Button
                     variant="secondary"
                     size="icon"

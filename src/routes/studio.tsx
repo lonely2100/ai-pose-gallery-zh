@@ -1562,7 +1562,7 @@ function StudioPage() {
 
       {/* 参考拼图独立弹窗（不占用主画布） */}
       <Dialog open={Boolean(stitchModalUrl)} onOpenChange={(o) => !o && setStitchModalUrl(null)}>
-        <DialogContent className="max-h-[90dvh] w-[95vw] max-w-3xl overflow-y-auto p-4 sm:max-w-3xl">
+        <DialogContent className="max-h-[90vh] w-[95vw] max-w-3xl overflow-y-auto p-4 sm:max-w-3xl">
           <DialogHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pr-8">
             <DialogTitle className="text-base">参考图拼合卡片</DialogTitle>
             {stitchModalUrl && (
@@ -1579,7 +1579,7 @@ function StudioPage() {
               <img
                 src={stitchModalUrl}
                 alt="参考拼图"
-                className="max-h-[70dvh] w-auto rounded-lg object-contain"
+                className="max-h-[70vh] w-auto rounded-lg object-contain"
               />
             </div>
           )}
@@ -1588,7 +1588,7 @@ function StudioPage() {
 
       {/* ComfyUI API 工作流 JSON 编辑器弹窗 */}
       <Dialog open={showComfyJsonModal} onOpenChange={setShowComfyJsonModal}>
-        <DialogContent className="max-h-[90dvh] w-[95vw] max-w-3xl overflow-y-auto p-4 sm:max-w-3xl">
+        <DialogContent className="max-h-[90vh] w-[95vw] max-w-3xl overflow-y-auto p-4 sm:max-w-3xl">
           <DialogHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pr-8">
             <DialogTitle className="text-base">ComfyUI API 工作流 JSON</DialogTitle>
             <Button

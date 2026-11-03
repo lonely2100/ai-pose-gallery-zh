@@ -144,6 +144,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // 监听所有地址（IPv4 127.0.0.1 + IPv6 ::1），兼容旧版 Chrome 等对 localhost 的 IPv4/IPv6 解析差异
+    host: true,
     proxy: comfyProxy,
   },
   preview: {

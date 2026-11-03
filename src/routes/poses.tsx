@@ -47,6 +47,8 @@ function PosesPage() {
   const [shown, setShown] = useState(60)
   const [hoverAngles, setHoverAngles] = useState<Record<string, string>>({})
   const [viewer, setViewer] = useState<{ groupIndex: number; item: PoseItem } | null>(null)
+  // 弹窗内独立的深度/白模模式：切换只影响当前弹窗，不影响列表
+  const [dialogDepth, setDialogDepth] = useState(false)
 
   const activeLine = safeMode && line && isNsfwPoseSystem(line) ? '' : line
 
@@ -100,6 +102,12 @@ function PosesPage() {
     setQuery('')
     setShown(60)
   }
+
+  // 弹窗打开时跟随列表当前模式；弹窗内的切换只影响弹窗本身
+  useEffect(() => {
+    if (viewer) setDialogDepth(poseDepthMode)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(viewer)])
 
   // Keyboard navigation in dialog
   useEffect(() => {
@@ -460,16 +468,16 @@ function PosesPage() {
 
       {/* 高清大图预览弹窗 */}
       <Dialog open={Boolean(viewer)} onOpenChange={(o) => !o && setViewer(null)}>
-        <DialogContent className="max-h-[90dvh] w-[95vw] max-w-4xl overflow-y-auto p-0 sm:max-w-4xl">
+        <DialogContent className="max-h-[90vh] w-[95vw] max-w-4xl overflow-y-auto p-0 sm:max-w-4xl">
           {viewer && (() => {
             const grp = filteredGroups[viewer.groupIndex]
             const it = viewer.item
-            const picked = recipe.pose?.id === it.id && Boolean(recipe.pose?.useDepth) === poseDepthMode
-            const activeImgPath = poseImagePath(it, poseDepthMode)
+            const picked = recipe.pose?.id === it.id && Boolean(recipe.pose?.useDepth) === dialogDepth
+            const activeImgPath = poseImagePath(it, dialogDepth)
             return (
               <div className="grid md:grid-cols-[1fr_300px]">
-                <div className="relative flex max-h-[78dvh] min-h-[min(360px,65dvh)] items-center justify-center bg-muted/60 p-4">
-                  <ZoomViewport imageUrl={`/${activeImgPath}`} alt={it.姿势名称} className="min-h-0 h-[58dvh]" />
+                <div className="relative flex max-h-[78vh] min-h-[min(360px,65vh)] items-center justify-center bg-muted/60 p-4">
+                  <ZoomViewport imageUrl={`/${activeImgPath}`} alt={it.姿势名称} className="min-h-0 h-[58vh]" />
                   {grp && grp.order.length > 1 && (
                     <>
                       <Button
@@ -506,23 +514,23 @@ function PosesPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge>{it.姿势编号}</Badge>
                         <Badge variant="outline">{it.角度}</Badge>
-                        <div className="ml-auto inline-flex items-center rounded-md border bg-muted p-0.5">
+                        <div className="ml-auto mr-9 inline-flex items-center rounded-md border bg-muted p-0.5">
                           <button
                             type="button"
-                            onClick={() => setPoseDepthMode(false)}
+                            onClick={() => setDialogDepth(false)}
                             className={cn(
                               'rounded px-2 py-0.5 text-[11px] font-medium transition',
-                              !poseDepthMode ? 'bg-background text-foreground shadow-2xs' : 'text-muted-foreground'
+                              !dialogDepth ? 'bg-background text-foreground shadow-2xs' : 'text-muted-foreground'
                             )}
                           >
                             白模
                           </button>
                           <button
                             type="button"
-                            onClick={() => setPoseDepthMode(true)}
+                            onClick={() => setDialogDepth(true)}
                             className={cn(
                               'rounded px-2 py-0.5 text-[11px] font-medium transition',
-                              poseDepthMode ? 'bg-primary text-primary-foreground shadow-2xs' : 'text-muted-foreground'
+                              dialogDepth ? 'bg-primary text-primary-foreground shadow-2xs' : 'text-muted-foreground'
                             )}
                           >
                             深度图
@@ -563,7 +571,7 @@ function PosesPage() {
                                   angItem.id === it.id ? 'border-primary bg-muted' : 'border-transparent opacity-70'
                                 )}
                               >
-                                <img src={`/${poseThumbPath(angItem, poseDepthMode)}`} alt={ang} className="aspect-square w-full rounded object-cover" />
+                                <img src={`/${poseThumbPath(angItem, dialogDepth)}`} alt={ang} className="aspect-square w-full rounded object-cover" />
                                 <span className="mt-0.5 block text-center text-[10px]">{ang}</span>
                               </button>
                             )
@@ -578,22 +586,22 @@ function PosesPage() {
                       <dt className="text-muted-foreground">动作分类</dt>
                       <dd className="font-medium">{it.分类}</dd>
                       <dt className="text-muted-foreground">当前模式</dt>
-                      <dd className="font-medium">{poseDepthMode ? '深度图 (Depth Map)' : '3D 素体白模'}</dd>
+                      <dd className="font-medium">{dialogDepth ? '深度图 (Depth Map)' : '3D 素体白模'}</dd>
                       <dt className="text-muted-foreground">原图尺寸</dt>
-                      <dd className="font-medium">900 × 1200 {poseDepthMode ? 'WebP' : 'PNG'}</dd>
+                      <dd className="font-medium">900 × 1200 {dialogDepth ? 'WebP' : 'PNG'}</dd>
                     </dl>
                   </div>
 
                   <div className="flex flex-col gap-2">
                     <Button onClick={() => togglePose(it)} variant={picked ? 'secondary' : 'default'}>
                       {picked ? <CheckIcon className="size-4" /> : <PlusIcon className="size-4" />}
-                      {picked ? '已在角色配方中（点击移除）' : `加入角色配方（${poseDepthMode ? '深度图' : '白模'}）`}
+                      {picked ? '已在角色配方中（点击移除）' : `加入角色配方（${dialogDepth ? '深度图' : '白模'}）`}
                     </Button>
                     <div className="grid grid-cols-2 gap-2">
                       <Button variant="outline" size="sm" asChild>
-                        <a href={`/${activeImgPath}`} download={`${it.id}${poseDepthMode ? '_depth.webp' : '.png'}`}>
+                        <a href={`/${activeImgPath}`} download={`${it.id}${dialogDepth ? '_depth.webp' : '.png'}`}>
                           <DownloadIcon className="size-3.5" />
-                          下载{poseDepthMode ? '深度图' : ' PNG'}
+                          下载{dialogDepth ? '深度图' : ' PNG'}
                         </a>
                       </Button>
                       <Button variant="outline" size="sm" asChild>
