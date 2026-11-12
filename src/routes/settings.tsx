@@ -85,10 +85,22 @@ function SettingsPage() {
         {PROVIDER_ORDER.map((id) => {
           const itemMeta = PROVIDER_META[id]
           const isActive = pid === id
-          const hasKey =
-            id === 'comfyui'
-              ? Boolean(apiConfig.providers.comfyui.baseUrl.trim())
-              : Boolean(apiConfig.providers[id].apiKey.trim())
+          const isComfy = id === 'comfyui'
+          const hasKey = Boolean(apiConfig.providers[id].apiKey.trim())
+          const dotClass = isComfy
+            ? 'bg-muted-foreground/30'
+            : !isActive
+              ? 'bg-muted-foreground/30'
+              : hasKey
+                ? 'bg-emerald-500'
+                : 'bg-destructive'
+          const dotTitle = isComfy
+            ? '本地服务，点击下方测试连接确认'
+            : !isActive
+              ? '点击切换到此厂商'
+              : hasKey
+                ? '已就绪'
+                : '未配置 API Key'
           return (
             <button
               key={id}
@@ -101,12 +113,7 @@ function SettingsPage() {
               }`}
             >
               <span className="truncate text-xs sm:text-sm">{itemMeta.name}</span>
-              <span
-                className={`size-2 shrink-0 rounded-full ${
-                  hasKey ? 'bg-emerald-500' : 'bg-muted-foreground/30'
-                }`}
-                title={hasKey ? '已就绪' : '未配置 Key'}
-              />
+              <span className={`size-2 shrink-0 rounded-full ${dotClass}`} title={dotTitle} />
             </button>
           )
         })}
