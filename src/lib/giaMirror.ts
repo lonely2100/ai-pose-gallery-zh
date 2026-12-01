@@ -24,11 +24,13 @@ export function applyGiaMirror<T extends Mirrored>(items: T[], manifest: MirrorM
   return items.map((item) => {
     const hit = manifest.items[item.id]
     if (!hit) return item
+    // 原图 PNG 与预览图 WebP 同为 512×768（实测像素差 0.4%），未镜像 PNG 时直接用本地预览图
+    const original = hit.png || hit.img
     return {
       ...item,
       ...(hit.thumbs ? { 缩略图: hit.thumbs } : null),
       ...(hit.img ? { 预览图: hit.img } : null),
-      ...(hit.png ? { 原图: hit.png } : null),
+      ...(original ? { 原图: original } : null),
     }
   })
 }

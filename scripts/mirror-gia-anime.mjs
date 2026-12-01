@@ -11,11 +11,20 @@ const CONC = Number((process.argv.find((a) => a.startsWith('--concurrency=')) ||
 const RETRY = 3
 const TIMEOUT = 30000
 
-const SPECS = [
+// 可用 --specs=thumbs,img 只下前两档（原图 PNG 与预览图 WebP 同为 512x768，
+// 实测像素差仅 0.4%，不下 PNG 可省 437 MB）
+const SPEC_ORDER = ['thumbs', 'img', 'png']
+const SPECS_ALL = [
   { key: '缩略图', dir: 'thumbs' },
   { key: '预览图', dir: 'img' },
   { key: '原图', dir: 'png' },
 ]
+const specArg = (process.argv.find((a) => a.startsWith('--specs=')) || '').split('=')[1]
+const wanted = specArg ? specArg.split(',').map((s) => s.trim()).filter(Boolean) : SPEC_ORDER
+const SPECS = SPECS_ALL.filter((s) => wanted.includes(s.dir))
+if (!SPECS.length) throw new Error('--specs 至少指定一个: ' + SPEC_ORDER.join(','))
+// manifest 登记门槛：thumbs + img 到齐即可（png 可选）
+const REQUIRED = SPECS.filter((s) => s.dir !== 'png')
 
 const items = JSON.parse(fs.readFileSync(DATA, 'utf8'))
 for (const s of SPECS) fs.mkdirSync(path.join(OUT, s.dir), { recursive: true })
@@ -84,7 +93,7 @@ async function worker() {
 await Promise.all(Array.from({ length: CONC }, worker))
 stat.ms = Date.now() - started
 
-// manifest：只登记三个文件都到齐的条目，缺任何一个就让该条回退 CDN
+// manifest：thumbs + img（以及本次下载的其它规格）齐全才登记；缺 png 时前端回退用 img
 const byId = new Map()
 for (const it of items) {
   const entry = {}
@@ -97,11 +106,13 @@ for (const it of items) {
       if (fs.statSync(file).size > 0) entry[spec.dir] = `/gia-mirror/${spec.dir}/${name}`
     } catch {}
   }
-  if (Object.keys(entry).length === SPECS.length) byId.set(it.id, entry)
+  const complete = REQUIRED.every((spec) => entry[spec.dir])
+  if (complete) byId.set(it.id, entry)
 }
 const manifest = {
   source: 'https://ai-costume-anime-gallery.pages.dev/',
   generatedAt: new Date().toISOString(),
+  specs: SPECS.map((s) => s.dir),
   fullEntries: byId.size,
   totalEntries: items.length,
   items: Object.fromEntries(byId),
