@@ -1,6 +1,7 @@
 import type { LinkProps } from '@tanstack/react-router'
 import {
   BookOpenIcon,
+  ImagesIcon,
   KeyRoundIcon,
   LayoutDashboardIcon,
   PersonStandingIcon,
@@ -24,17 +25,18 @@ export interface NavGroup {
 
 export const navGroups: NavGroup[] = [
   {
-    label: '工作台',
+    label: '衣想天开',
     items: [
-      { title: '图库总览', to: '/', icon: LayoutDashboardIcon },
-      { title: 'AI 角色合成台', to: '/studio', icon: SparklesIcon, badge: 'PRO' },
+      { title: '灵感图库', to: '/', icon: LayoutDashboardIcon },
+      { title: '创作间', to: '/studio', icon: SparklesIcon },
+      { title: '作品与搭配库', to: '/library', icon: ImagesIcon },
     ],
   },
   {
     label: '三大参考图库',
     items: [
       { title: '动作姿势库', to: '/poses', icon: PersonStandingIcon, badge: '1,439' },
-      { title: '服装穿搭库', to: '/costumes', icon: ShirtIcon, badge: '1,847' },
+      { title: '服装穿搭库', to: '/costumes', icon: ShirtIcon, badge: '3,224' },
       { title: '人像颜值库', to: '/portraits', icon: UserRoundIcon, badge: '1,499' },
     ],
   },

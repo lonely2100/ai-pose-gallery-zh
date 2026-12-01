@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import {
-  ActivityIcon,
   CheckIcon,
   ExternalLinkIcon,
   EyeIcon,
@@ -10,26 +9,29 @@ import {
   SparklesIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/notifications'
+import { ComfyConnectionStatus } from '@/components/studio/ComfyConnectionStatus'
+import { COMFY_CONNECTION_LABELS } from '@/store/useComfyConnection'
 import { Field, Section } from '@/components/common/FormSection'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { detectComfyUi, PROVIDER_META, testComfyConnection } from '@/services/aiGenerator'
+import { detectComfyUi, PROVIDER_META } from '@/services/aiGenerator'
 import { useStudio } from '@/store/studioStore'
 import type { ImagePassMode, ImageProviderId } from '@/types/gallery'
+import { t } from '@/i18n'
 
 export const Route = createFileRoute('/settings')({
   staticData: { title: 'API 配置' },
   component: SettingsPage,
 })
 
-const PROVIDER_ORDER: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'comfyui']
+const PROVIDER_ORDER: ImageProviderId[] = ['gemini', 'gpt', 'qwen', 'doubao', 'pixai', 'comfyui']
 
 function SettingsPage() {
-  const { apiConfig, updateApiConfig, updateProviderConfig } = useStudio()
+  const { apiConfig, updateApiConfig, updateProviderConfig, comfyConnection } = useStudio()
   const [showKey, setShowKey] = useState(false)
   const [testingComfy, setTestingComfy] = useState(false)
 
@@ -37,30 +39,18 @@ function SettingsPage() {
   const meta = PROVIDER_META[pid]
   const pCfg = apiConfig.providers[pid]
 
-  const handleTestComfy = async () => {
-    setTestingComfy(true)
-    try {
-      const info = await testComfyConnection(pCfg.baseUrl, pCfg.apiKey)
-      toast.success(`连接成功：${info}`)
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '连接失败', { duration: 10000 })
-    } finally {
-      setTestingComfy(false)
-    }
-  }
-
   const handleDetectComfy = async () => {
     setTestingComfy(true)
     try {
       const found = await detectComfyUi(pCfg.baseUrl, pCfg.apiKey)
       if (!found) {
-        toast.error('未找到可用的 ComfyUI（已尝试当前地址、127.0.0.1:8000、127.0.0.1:8188），请确认已启动并检查跨域设置', {
+        toast.error(t('未找到可用的 ComfyUI（已尝试当前地址、127.0.0.1:8000、127.0.0.1:8188），请确认已启动并检查跨域设置'), {
           duration: 10000,
         })
         return
       }
       updateProviderConfig('comfyui', { baseUrl: found.baseUrl })
-      toast.success(`已识别：${found.info}（${found.baseUrl}）`)
+      toast.success(t('已识别：{info}（{url}）', { info: found.info, url: found.baseUrl }))
     } finally {
       setTestingComfy(false)
     }
@@ -69,12 +59,12 @@ function SettingsPage() {
   return (
     <>
       <PageHeader
-        title="API 接口配置"
+        title={t('API 接口配置')}
         actions={
           <Button size="sm" asChild>
             <Link to="/studio">
               <SparklesIcon className="size-4" />
-              返回合成台
+              返回创作间
             </Link>
           </Button>
         }
@@ -85,22 +75,10 @@ function SettingsPage() {
         {PROVIDER_ORDER.map((id) => {
           const itemMeta = PROVIDER_META[id]
           const isActive = pid === id
-          const isComfy = id === 'comfyui'
-          const hasKey = Boolean(apiConfig.providers[id].apiKey.trim())
-          const dotClass = isComfy
-            ? 'bg-muted-foreground/30'
-            : !isActive
-              ? 'bg-muted-foreground/30'
-              : hasKey
-                ? 'bg-emerald-500'
-                : 'bg-destructive'
-          const dotTitle = isComfy
-            ? '本地服务，点击下方测试连接确认'
-            : !isActive
-              ? '点击切换到此厂商'
-              : hasKey
-                ? '已就绪'
-                : '未配置 API Key'
+          const hasKey =
+            id === 'comfyui'
+              ? Boolean(apiConfig.providers.comfyui.baseUrl.trim())
+              : Boolean(apiConfig.providers[id].apiKey.trim())
           return (
             <button
               key={id}
@@ -112,34 +90,54 @@ function SettingsPage() {
                   : 'border-border/60 bg-card hover:bg-muted/40'
               }`}
             >
-              <span className="truncate text-xs sm:text-sm">{itemMeta.name}</span>
-              <span className={`size-2 shrink-0 rounded-full ${dotClass}`} title={dotTitle} />
+              <span className="min-w-0"><span className="block truncate text-sm">{t(itemMeta.name)}</span><span className="block text-xs font-normal text-muted-foreground">{id === 'comfyui' ? t(COMFY_CONNECTION_LABELS[comfyConnection.status]) : hasKey ? t('已配置') : t('未配置 Key')}</span></span>
+              <span
+                className={`size-2 shrink-0 rounded-full ${
+                  id === 'comfyui'
+                    ? comfyConnection.status === 'connected'
+                      ? 'bg-emerald-500'
+                      : 'bg-muted-foreground/30'
+                    : !isActive
+                      ? 'bg-muted-foreground/30'
+                      : hasKey
+                        ? 'bg-emerald-500'
+                        : 'bg-destructive'
+                }`}
+                title={
+                  id === 'comfyui'
+                    ? t(COMFY_CONNECTION_LABELS[comfyConnection.status])
+                    : !isActive
+                      ? t('点击切换到此厂商')
+                      : hasKey
+                        ? t('已就绪')
+                        : t('未配置 Key')
+                }
+                aria-hidden="true"
+              />
             </button>
           )
         })}
       </div>
 
+      {pid === 'comfyui' && <ComfyConnectionStatus />}
+
       {/* 当前厂商连接配置 */}
       <Section
-        title={`${meta.name} 连接配置`}
+        title={t('{name} 连接配置', { name: t(meta.name) })}
         actions={
           <div className="flex items-center gap-1.5">
             {pid === 'comfyui' && (
               <>
                 <Button variant="outline" size="sm" onClick={handleDetectComfy} disabled={testingComfy}>
                   <ScanSearchIcon className="size-3.5" />
-                  自动识别
-                </Button>
-                <Button variant="outline" size="sm" onClick={handleTestComfy} disabled={testingComfy}>
-                  <ActivityIcon className="size-3.5" />
-                  {testingComfy ? '检测中…' : '测试连接'}
+                  {t('自动识别')}
                 </Button>
               </>
             )}
             <Button variant="ghost" size="sm" asChild>
               <a href={meta.docUrl} target="_blank" rel="noreferrer">
                 <ExternalLinkIcon className="size-3.5" />
-                文档
+                {t('文档')}
               </a>
             </Button>
             <Button
@@ -150,24 +148,25 @@ function SettingsPage() {
                   baseUrl: meta.defaultBaseUrl,
                   model: meta.models[0].value,
                 })
-                toast.success('已恢复默认')
+                toast.success(t('已恢复默认'))
               }}
             >
               <RotateCcwIcon className="size-3.5" />
-              重置
+              {t('重置')}
             </Button>
           </div>
         }
       >
         <Field
-          label={pid === 'comfyui' ? 'ComfyUI 地址 (Base URL)' : 'Base URL'}
+          label={pid === 'comfyui' ? t('ComfyUI 地址 (Base URL)') : 'Base URL'}
           hint={
             pid === 'comfyui'
-              ? `本地运行本站时填 /comfy（同源代理，无需改跨域设置）；直连时 ComfyUI 需加启动参数 --enable-cors-header "${typeof window !== 'undefined' ? window.location.origin : '*'}"。Desktop 版默认端口 8000，便携版 8188`
+              ? t('本地运行本站时填 /comfy（同源代理，无需改跨域设置）；直连时 ComfyUI 需加启动参数 --enable-cors-header "{origin}"。Desktop 版默认端口 8000，便携版 8188', { origin: typeof window !== 'undefined' ? window.location.origin : '*' })
               : undefined
           }
         >
           <Input
+            disabled={pid === 'pixai'}
             type={pid === 'comfyui' ? 'text' : 'url'}
             value={pCfg.baseUrl}
             onChange={(e) => updateProviderConfig(pid, { baseUrl: e.target.value })}
@@ -175,7 +174,7 @@ function SettingsPage() {
           />
         </Field>
 
-        <Field label={pid === 'comfyui' ? 'API Key（可选，本地留空）' : 'API Key'}>
+        <Field label={pid === 'comfyui' ? t('API Key（可选，本地留空）') : 'API Key'}>
           <div className="relative">
             <Input
               type={showKey ? 'text' : 'password'}
@@ -183,8 +182,8 @@ function SettingsPage() {
               onChange={(e) => updateProviderConfig(pid, { apiKey: e.target.value })}
               placeholder={
                 pid === 'comfyui'
-                  ? '本地 ComfyUI 无需填写，远程鉴权可填 Token'
-                  : '输入 API Key（仅保存在本地浏览器）'
+                  ? t('本地 ComfyUI 无需填写，远程鉴权可填 Token')
+                  : t('输入 API Key（仅保存在本地浏览器）')
               }
               className="pr-10"
             />
@@ -199,18 +198,18 @@ function SettingsPage() {
         </Field>
 
         {pid !== 'comfyui' && (
-          <Field label="默认模型 ID">
+          <Field label={t('默认模型 ID')}>
             <Select
               value={pCfg.model}
               onValueChange={(v) => updateProviderConfig(pid, { model: v })}
             >
-              <SelectTrigger className="w-full font-mono text-xs">
+              <SelectTrigger className="w-full font-mono text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {meta.models.map((m) => (
-                  <SelectItem key={m.value} value={m.value} className="font-mono text-xs">
-                    {m.label}
+                  <SelectItem key={m.value} value={m.value} className="font-mono text-sm">
+                    {t(m.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -219,25 +218,26 @@ function SettingsPage() {
         )}
 
         {pid !== 'comfyui' && pCfg.model === 'custom' && (
-          <Field label="自定义模型 ID">
+          <Field label={t('自定义模型 ID')}>
             <Input
               value={pCfg.customModel}
               onChange={(e) => updateProviderConfig(pid, { customModel: e.target.value })}
-              placeholder={pid === 'doubao' ? 'ep-2026xxxx 或模型 ID' : '输入模型 ID'}
-              className="font-mono text-xs"
+              placeholder={pid === 'doubao' ? t('ep-2026xxxx 或模型 ID') : t('输入模型 ID')}
+              className="font-mono text-sm"
             />
           </Field>
         )}
       </Section>
 
       {pid === 'comfyui' && (
-        <p className="text-sm text-muted-foreground">模型由工作流决定。请返回合成台导入工作流，并设置人像、服装和姿势节点。</p>
+        <p className="text-sm text-muted-foreground">模型由工作流决定。请返回创作间导入工作流，并设置人像、服装和姿势节点。</p>
       )}
 
       {/* 全局传输设置 */}
+      {pid === 'pixai' && <p className="text-sm text-muted-foreground">{t('支持 Tsubaki.3 和 Tsubaki.3 Flash，每次输出一张。人像、服装、姿势各一图，按原始图片上传；默认启用本站代理。Key 随请求发送到本站代理与 PixAI，请仅在可信部署上使用。')}</p>}
       {pid !== 'comfyui' && (
-        <Section title="全局请求选项">
-          <Field label="参考图传参方式">
+        <Section title={t('全局请求选项')}>
+          {pid !== 'pixai' && <Field label={t('参考图传参方式')}>
             <Select
               value={apiConfig.imagePassMode}
               onValueChange={(v) => updateApiConfig({ imagePassMode: v as ImagePassMode })}
@@ -246,19 +246,19 @@ function SettingsPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="url">传递图片 URL（免上传文件，推荐）</SelectItem>
-                <SelectItem value="base64">转 Base64 编码传输</SelectItem>
+                <SelectItem value="url">{t('传递图片 URL（免上传文件，推荐）')}</SelectItem>
+                <SelectItem value="base64">{t('转 Base64 编码传输')}</SelectItem>
               </SelectContent>
             </Select>
-          </Field>
+          </Field>}
 
           <Field
-            label="服务端 CORS 代理 (/api/proxy)"
-            hint="默认关闭（浏览器直连）；切换到阿里云百炼 (Qwen) 或火山方舟 (Doubao) 时会自动开启。仅支持白名单域名（可通过服务端环境变量 PROXY_ALLOWED_ORIGINS 扩展）"
+            label={t('服务端 CORS 代理 (/api/proxy)')}
+            hint={t('默认关闭（浏览器直连）；切换到阿里云百炼 (Qwen)、火山方舟 (Doubao) 或 PixAI 时会自动开启。仅支持白名单域名（可通过服务端环境变量 PROXY_ALLOWED_ORIGINS 扩展）')}
           >
             <div className="flex h-9 items-center justify-between rounded-xl border bg-background px-3">
               <span className="text-xs text-muted-foreground">
-                {apiConfig.useProxy ? '已启用（解决跨域限制）' : '已关闭（浏览器直连）'}
+                {apiConfig.useProxy ? t('已启用（解决跨域限制）') : t('已关闭（浏览器直连）')}
               </span>
               <Switch
                 checked={apiConfig.useProxy}
@@ -270,9 +270,9 @@ function SettingsPage() {
       )}
 
       <div className="flex justify-end">
-        <Button size="sm" onClick={() => toast.success('配置已保存')}>
+        <Button size="sm" onClick={() => toast.success(t('配置已保存'))}>
           <CheckIcon className="size-4" />
-          保存配置
+          {t('保存配置')}
         </Button>
       </div>
     </>
