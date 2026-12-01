@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { CostumeItem, PortraitItem, PoseGroup, PoseItem } from '@/types/gallery'
+import { applyGiaMirror, loadGiaMirror } from '@/lib/giaMirror'
 
 export const ANGLES = ['正面', '俯视', '仰视', '侧面', '斜侧'] as const
 
@@ -89,12 +90,16 @@ export const costumesQuery = queryOptions({
   queryKey: ['gallery', 'costumes'],
   staleTime: Infinity,
   queryFn: async () => {
-    const lists = await Promise.all(['/data/costume-zh.json', '/data/costume-anime-zh.json', '/data/costume-gia-anime-zh.json', '/data/costume-shisei-zh.json'].map(async (url) => {
-      const res = await fetch(url)
-      if (!res.ok) throw new Error(`加载服装数据失败: HTTP ${res.status}`)
-      return (await res.json()) as CostumeItem[]
-    }))
-    return lists.flat()
+    const [lists, mirror] = await Promise.all([
+      Promise.all(['/data/costume-zh.json', '/data/costume-anime-zh.json', '/data/costume-gia-anime-zh.json', '/data/costume-shisei-zh.json'].map(async (url) => {
+        const res = await fetch(url)
+        if (!res.ok) throw new Error(`加载服装数据失败: HTTP ${res.status}`)
+        return (await res.json()) as CostumeItem[]
+      })),
+      loadGiaMirror(),
+    ])
+    // 本地镜像存在时，ギア · 动漫 的图片改走 /gia-mirror（CDN 挂掉也能看），缺失条目仍用原 CDN 地址
+    return applyGiaMirror(lists.flat(), mirror)
   },
 })
 
